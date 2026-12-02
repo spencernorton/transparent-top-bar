@@ -13,6 +13,19 @@ export async function exercise(extension, {wait, expect}) {
         expect(style.includes(`background-color: rgba(0, 0, 0, ${alpha})`), `Panel did not apply ${opacity}% opacity (style: ${style})`);
         expect(!style.includes(`background-color: rgba(0, 0, 0, ${otherAlpha})`), 'The stale opacity declaration remained attached');
     }
+
+    // GNOME Shell's Overview._hideDone() runs `Main.panel.style = null` after every overview close.
+    // Asserting the style string is not enough: what matters is the colour St resolves, because the
+    // theme (Yaru) paints an opaque `#panel { background-color: #131313 !important }` underneath.
+    const resolvedAlpha = () => Main.panel.get_theme_node().get_background_color().alpha;
+    Main.overview.show();
+    await wait(1500);
+    Main.overview.hide();
+    await wait(1500);
+    expect(Main.panel.has_style_class_name('transparent-top-bar'), 'Overview close dropped the transparent-top-bar class');
+    expect((Main.panel.get_style() ?? '').includes('background-color: rgba(0, 0, 0, 0.'),
+        `Overview close wiped the panel background (style: ${Main.panel.get_style()})`);
+    expect(resolvedAlpha() < 255, `Panel resolves to an opaque background after the overview closed (alpha ${resolvedAlpha()})`);
 }
 
 export async function disabled({expect}) {

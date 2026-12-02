@@ -1,3 +1,13 @@
+gnome-shell-extension-transparent-top-bar (2.0.2) resolute; urgency=medium
+
+  * Fix the top bar turning opaque after the overview closes: GNOME Shell
+    clears the panel's inline style on every overview close, so re-apply the
+    background whenever it goes missing.
+  * Keep the inline declaration free of a trailing semicolon so another
+    extension trimming the style cannot leave stale declarations behind.
+
+ -- Norvi <apt@globalentry.systems>  Wed, 02 Dec 2026 12:00:00 +0000
+
 gnome-shell-extension-transparent-top-bar (2.0.1) resolute; urgency=medium
 
   * Connect window-actor listeners only while dark-full-screen is enabled.

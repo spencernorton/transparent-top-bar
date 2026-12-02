@@ -2,6 +2,12 @@
 
 All notable changes to this fork of Transparent Top Bar are documented here. The history before 2.0.0 is upstream's.
 
+## 2.0.2 — 2026-12-02
+
+- Fix the bar turning opaque after the overview is opened and closed. GNOME Shell's `Overview._hideDone()` runs `Main.panel.style = null`, which wiped the inline background and let the theme's opaque `#panel` rule (Yaru: `background-color: #131313 !important`) show through until the extension was toggled. The extension now watches the panel's `notify::style` and re-applies its declaration when it goes missing.
+- Store the inline declaration without a trailing `;`, so it still matches after another extension (Blur my Shell) trims the style string; previously stale `background-color` declarations accumulated and survived disable.
+- The shell acceptance test now opens and closes the overview and asserts the colour St resolves for the panel, not only the style string.
+
 ## 2.0.1 — 2026-11-27
 
 - Connect `global.window_group` and `global.window_manager` listeners only while `dark-full-screen` is enabled.

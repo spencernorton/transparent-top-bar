@@ -287,7 +287,7 @@ drainPending();
 assert.ok(globalThis.__hooks.pixbufCalls > 0, 'the wallpaper measurement path never ran');
 assert.ok(panelClasses.has('transparent-top-bar'), 'transparent-top-bar class should be applied');
 assert.ok(
-    /^.*background-color: rgba\(0, 0, 0, \d+\.\d{2}\); box-shadow: none;$/.test(panelStyle ?? ''),
+    /^.*background-color: rgba\(0, 0, 0, \d+\.\d{2}\); box-shadow: none$/.test(panelStyle ?? ''),
     `expected inline background-color style, got: ${panelStyle}`,
 );
 assert.ok(

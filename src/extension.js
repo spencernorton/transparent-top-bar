@@ -52,6 +52,7 @@ export default class TransparentTopBarWithCustomTransparencyExtension extends Ex
         this._autoTransparency = null;
         this._appliedOpacity = null;
         this._appliedBgStyle = null;
+        this._applyingStyle = false;
         this._lastMeasuredKey = null;
         this._windowTrackingActive = false;
         this._backgroundSignalIds = [];
@@ -90,6 +91,14 @@ export default class TransparentTopBarWithCustomTransparencyExtension extends Ex
 
         this._actorSignalIds.set(Main.sessionMode, [
             Main.sessionMode.connect('updated', this._updateTransparent.bind(this))
+        ]);
+
+        // GNOME Shell's Overview._hideDone() runs `Main.panel.style = null` after every overview
+        // close, which wipes our inline background and lets the theme's opaque `#panel` rule
+        // (Yaru: `background-color: #131313 !important`) show through until the next unrelated
+        // event. Repair it the moment the style stops carrying our declaration.
+        this._actorSignalIds.set(Main.panel, [
+            Main.panel.connect('notify::style', this._onPanelStyleChanged.bind(this))
         ]);
 
         if (this._darkFullScreen) {
@@ -238,6 +247,7 @@ export default class TransparentTopBarWithCustomTransparencyExtension extends Ex
         Main.panel.remove_style_class_name('transparent-top-bar-no-motion');
         this._appliedOpacity = null;
         this._appliedBgStyle = null;
+        this._applyingStyle = false;
         this._lastMeasuredKey = null;
         this._autoTransparency = null;
         this._backgroundSettings = null;
@@ -436,20 +446,40 @@ export default class TransparentTopBarWithCustomTransparencyExtension extends Ex
         return this._settings.get_int('transparency');
     }
 
-    // Mutate only our own background-color/box-shadow fragment on Main.panel's
-    // inline style so declarations from other extensions (e.g. border-radius) stay intact.
-    _applyPanelBgStyle(bgDecl) {
-        if (this._appliedBgStyle === bgDecl) {
+    _onPanelStyleChanged() {
+        if (this._applyingStyle || !this._appliedBgStyle) {
             return;
         }
+        if ((Main.panel.get_style() ?? '').includes(this._appliedBgStyle)) {
+            return;
+        }
+        // Something replaced the inline style without our declaration. Forget what we thought was
+        // applied and re-run the decision, so overview/high-contrast state is still honoured.
+        this._appliedBgStyle = null;
+        this._updateTransparent();
+    }
+
+    // Mutate only our own background-color/box-shadow fragment on Main.panel's
+    // inline style so declarations from other extensions (e.g. border-radius) stay intact.
+    // The declaration deliberately has no trailing ';' : Blur my Shell trims one when it rewrites
+    // the style, and a declaration that no longer matches verbatim can never be stripped again.
+    _applyPanelBgStyle(bgDecl) {
         const current = Main.panel.get_style() ?? '';
-        const stripped = (this._appliedBgStyle ? current.replace(this._appliedBgStyle, '') : current)
+        if (this._appliedBgStyle === bgDecl && (bgDecl === null || current.includes(bgDecl))) {
+            return;
+        }
+        const stripped = (this._appliedBgStyle ? current.split(this._appliedBgStyle).join('') : current)
             .replace(/(?:^|;)\s*;+/g, ';')
             .replace(/^[\s;]+|[\s;]+$/g, '');
         this._appliedBgStyle = bgDecl;
         const nextStyle = [stripped, bgDecl].filter(Boolean).join('; ') || null;
-        if (Main.panel.get_style() !== nextStyle) {
-            Main.panel.set_style(nextStyle);
+        if (current !== (nextStyle ?? '')) {
+            this._applyingStyle = true;
+            try {
+                Main.panel.set_style(nextStyle);
+            } finally {
+                this._applyingStyle = false;
+            }
         }
     }
 
@@ -464,7 +494,7 @@ export default class TransparentTopBarWithCustomTransparencyExtension extends Ex
             Main.panel.add_style_class_name('transparent-top-bar');
             const bgDecl = inOverview
                 ? null
-                : `background-color: rgba(0, 0, 0, ${(target / 100).toFixed(2)}); box-shadow: none;`;
+                : `background-color: rgba(0, 0, 0, ${(target / 100).toFixed(2)}); box-shadow: none`;
             this._applyPanelBgStyle(bgDecl);
             this._appliedOpacity = target;
         }

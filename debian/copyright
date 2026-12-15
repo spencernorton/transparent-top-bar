@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: transparent-top-bar
 Upstream-Contact: https://github.com/lamarios/gnome-shell-extension-transparent-top-bar
-Source: https://github.com/spencercnorton/transparent-top-bar
+Source: https://github.com/spencernorton/transparent-top-bar
 
 Files: *
 Copyright: 2019 Hai Zhang

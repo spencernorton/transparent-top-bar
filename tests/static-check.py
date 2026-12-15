@@ -15,7 +15,7 @@ def check(ok, message):
 check(meta["uuid"] == UUID, f"metadata uuid is {meta['uuid']}, not {UUID}")
 check(re.fullmatch(r"\d+\.\d+\.\d+", meta.get("version-name", "")), "version-name is not X.Y.Z")
 check(all(re.fullmatch(r"\d+", v) for v in meta["shell-version"]), "shell-version must list major versions")
-check(meta.get("url") == "https://github.com/spencercnorton/transparent-top-bar", "url is not the public repository")
+check(meta.get("url") == "https://github.com/spencernorton/transparent-top-bar", "url is not the public repository")
 version = meta.get("version-name", "")
 changelog = (ROOT / "CHANGELOG.md").read_text()
 check(f"## {version} — " in changelog, f"CHANGELOG.md has no entry for {version}")
